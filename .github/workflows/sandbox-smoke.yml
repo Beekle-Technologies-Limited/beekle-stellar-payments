@@ -1,0 +1,71 @@
+name: sandbox-smoke
+
+# Manual only. Sends a small Circle testnet USDC payment from the sandbox payer
+# account and records the evidence. Runs in the `sandbox` environment so the
+# payer seed stays an environment secret and each run can require approval.
+on:
+  workflow_dispatch:
+    inputs:
+      amount:
+        description: Testnet USDC to send (max 10)
+        required: true
+        default: "1"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: sandbox-smoke
+  cancel-in-progress: false
+
+jobs:
+  usdc-testnet:
+    runs-on: ubuntu-latest
+    environment: sandbox
+    timeout-minutes: 15
+    services:
+      mysql:
+        image: mysql:8.0
+        env:
+          MYSQL_DATABASE: beekle_stellar_smoke
+          MYSQL_USER: beekle
+          MYSQL_PASSWORD: beekle_dev_only
+          MYSQL_ROOT_PASSWORD: beekle_root_dev_only
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1 -uroot -pbeekle_root_dev_only"
+          --health-interval=5s
+          --health-timeout=5s
+          --health-retries=20
+    env:
+      DB_HOST: 127.0.0.1
+      DB_PORT: 3306
+      DB_USER: beekle
+      DB_PASSWORD: beekle_dev_only
+      SMOKE_DB_NAME: beekle_stellar_smoke
+      STELLAR_TESTNET_PAYER_SECRET: ${{ secrets.STELLAR_TESTNET_PAYER_SECRET }}
+      SMOKE_AMOUNT: ${{ inputs.amount }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Check the payer secret is configured
+        run: |
+          if [ -z "$STELLAR_TESTNET_PAYER_SECRET" ]; then
+            echo "STELLAR_TESTNET_PAYER_SECRET is not set in the sandbox environment" >&2
+            exit 2
+          fi
+      - name: USDC testnet smoke
+        run: npm run smoke:testnet:usdc -- --amount "$SMOKE_AMOUNT" --evidence-dir evidence
+      - name: Upload evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: usdc-testnet-evidence
+          path: evidence/*.json
+          if-no-files-found: warn
+          retention-days: 90

@@ -94,7 +94,45 @@ The toml response must be `text/plain` with
 signing key, accounts and accepted assets. It does not advertise SEP-6, SEP-10,
 SEP-24 or SEP-31 endpoints, because this service does not run them.
 
-## 5. Corridors
+## 5. USDC testnet smoke
+
+`npm run smoke:testnet:usdc` proves the checkout path with Circle testnet
+USDC instead of XLM:
+
+1. Creates a fresh receiver account and its USDC trustline. The receiver seed
+   stays in memory and is discarded.
+2. Creates a payment intent for that receiver.
+3. The payer sends the amount (default 1 USDC, at most 10) with the intent
+   memo.
+4. Polls the observer until the intent is credited, delivers the signed
+   webhook to a local listener, verifies the signature, and replays the
+   observer to confirm nothing changes.
+5. Writes `evidence/usdc-testnet-<UTC timestamp>.json`.
+
+It stops before submitting anything, with exit code 2 and a `BLOCKER` line,
+when the payer secret is missing, the payer account does not exist, it has no
+Circle USDC trustline, or its balance is below the amount. The database name
+must end in `_smoke` or `_test` (`SMOKE_DB_NAME`, default
+`beekle_stellar_smoke`) because the run truncates its tables.
+
+Locally:
+
+```bash
+npm run smoke:testnet:usdc -- --settings-file /etc/beekle-stellar/sandbox.env --amount 1
+```
+
+From GitHub: the `sandbox-smoke` workflow (Actions, Run workflow). It needs:
+
+1. A GitHub environment named `sandbox` (Settings, Environments), ideally with
+   a required reviewer.
+2. The environment secret `STELLAR_TESTNET_PAYER_SECRET`:
+   `gh secret set STELLAR_TESTNET_PAYER_SECRET --env sandbox`.
+3. The payer account funded on testnet, with the USDC trustline
+   (`npm run testnet:setup`) and USDC from Circle's faucet.
+
+The evidence file is uploaded as the `usdc-testnet-evidence` artifact.
+
+## 6. Corridors
 
 USD and USDC only. Nigerian and other African corridors stay on the existing
 Beekle rails and are not routed through Stellar.
