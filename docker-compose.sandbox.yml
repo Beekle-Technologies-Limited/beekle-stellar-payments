@@ -1,0 +1,47 @@
+# Testnet sandbox stack: MySQL plus the API, bound to localhost so a TLS
+# reverse proxy (see deploy/Caddyfile.example) is the only public entry.
+#
+# All settings come from one file outside the repository:
+#   sudo install -d -m 700 /etc/beekle-stellar
+#   sudo install -m 600 deploy/sandbox.env.example /etc/beekle-stellar/sandbox.env
+#   # edit the file, then:
+#   docker compose -f docker-compose.sandbox.yml up -d --build
+#
+# The API refuses to start when the file asks for mainnet, MoneyGram
+# production or DFNS production. See docs/sandbox-setup.md.
+name: beekle-stellar-sandbox
+
+services:
+  mysql:
+    image: mysql:8.0
+    env_file: /etc/beekle-stellar/sandbox.env
+    command:
+      - --character-set-server=utf8mb4
+      - --collation-server=utf8mb4_unicode_ci
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+    volumes:
+      - beekle_sandbox_mysql:/var/lib/mysql
+    restart: unless-stopped
+
+  api:
+    build: .
+    env_file: /etc/beekle-stellar/sandbox.env
+    environment:
+      DB_HOST: mysql
+      DB_PORT: "3306"
+      PORT: "4317"
+      STELLAR_NETWORK: testnet
+      STELLAR_ALLOW_MAINNET: "false"
+    ports:
+      - "127.0.0.1:4317:4317"
+    depends_on:
+      mysql:
+        condition: service_healthy
+    restart: unless-stopped
+
+volumes:
+  beekle_sandbox_mysql:

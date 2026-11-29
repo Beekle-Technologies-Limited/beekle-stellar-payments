@@ -1,6 +1,13 @@
 import { randomBytes } from 'node:crypto';
 import { CIRCLE_USDC } from '../stellar/known-assets';
 import { officialNetwork, type StellarNetworkName } from '../stellar/networks';
+import { ConfigError } from './config-error';
+import {
+  loadIntegrationsConfig,
+  type IntegrationsConfig,
+} from './integrations-config';
+
+export { ConfigError };
 
 export type AcceptedAsset = {
   code: string;
@@ -46,18 +53,12 @@ export type AppConfig = {
     encryptionKey: Buffer;
     encryptionKeySource: 'config' | 'ephemeral-local';
   };
+  integrations: IntegrationsConfig;
 };
 
 const DEFAULT_BACKOFF_MS = [
   15_000, 30_000, 60_000, 120_000, 300_000, 900_000, 1_800_000, 3_600_000,
 ];
-
-export class ConfigError extends Error {
-  constructor(message: string) {
-    super(message);
-    this.name = 'ConfigError';
-  }
-}
 
 function required(env: NodeJS.ProcessEnv, key: string): string {
   const value = env[key];
@@ -252,6 +253,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
       encryptionKey: webhookKey.key,
       encryptionKeySource: webhookKey.source,
     },
+    integrations: loadIntegrationsConfig(env, network),
   };
 }
 
