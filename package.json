@@ -17,6 +17,7 @@
     "db:migrate": "npm run build && node dist/database/migrate.js",
     "openapi:export": "npm run build && node dist/scripts/export-openapi.js",
     "smoke:testnet": "npm run build && node dist/scripts/smoke-testnet.js",
+    "smoke:testnet:usdc": "npm run build && node dist/scripts/smoke-testnet-usdc.js",
     "testnet:setup": "npm run build && node dist/scripts/testnet-setup.js"
   },
   "dependencies": {

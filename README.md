@@ -27,6 +27,7 @@ SDK: `@stellar/stellar-sdk` 17.4.0. Classic payments use Horizon, not Soroban.
 | Custodial signer / KMS | Not implemented. See `docs/custody.md` |
 | `/.well-known/stellar.toml` | Implemented. Served from config when `STELLAR_TOML_SIGNING_KEY` is set, with CORS for wallets. 404 otherwise |
 | MoneyGram Ramps and DFNS settings | Sandbox credentials are validated at boot and redacted in logs. Production values are refused. No MoneyGram or DFNS call is made yet |
+| Opt-in USDC testnet smoke (`npm run smoke:testnet:usdc`) | Implemented, not yet run. Pays Circle testnet USDC to a fresh receiver with the intent memo and writes `evidence/usdc-testnet-*.json`. Needs a funded payer secret. See `docs/sandbox-setup.md` |
 | Testnet sandbox stack | `docker-compose.sandbox.yml`, `deploy/`, and `npm run testnet:setup`. See `docs/sandbox-setup.md` |
 | AWS, Contabo, production secrets | Not used |
 
@@ -82,9 +83,12 @@ npm test          # deterministic unit tests, no network
 npm run test:e2e  # MySQL. Horizon is faked. Set DB_* as in .env.example and use database beekle_stellar_test
 npm run lint
 npm run smoke:testnet   # optional, spends nothing but Friendbot testnet XLM
+npm run smoke:testnet:usdc   # optional, needs a funded testnet payer; see docs/sandbox-setup.md
 ```
 
 CI is `.github/workflows/ci.yml`. It runs lint, unit tests, and the MySQL suite. It does not run the testnet smoke and does not deploy.
+
+`.github/workflows/sandbox-smoke.yml` runs the USDC testnet smoke on manual dispatch only, in the `sandbox` GitHub environment, and uploads the evidence JSON. It has not been run yet, so this repository holds no USDC payment hash.
 
 ## Safety limits
 
