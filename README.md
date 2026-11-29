@@ -25,6 +25,9 @@ SDK: `@stellar/stellar-sdk` 17.4.0. Classic payments use Horizon, not Soroban.
 | Opt-in testnet smoke (`npm run smoke:testnet`) | External. Not part of `npm test`. The recorded observation was a Friendbot **testnet XLM** payment. It was not a USDC transfer and not a mainnet payment. A `changeTrust` to Circle's testnet USDC issuer is a separate setup step. This source export does not store that transaction hash |
 | Bridge adapter | Not implemented and not connected. Shared JSON is documented in `docs/provider-interface.md` and was not tested against Bridge |
 | Custodial signer / KMS | Not implemented. See `docs/custody.md` |
+| `/.well-known/stellar.toml` | Implemented. Served from config when `STELLAR_TOML_SIGNING_KEY` is set, with CORS for wallets. 404 otherwise |
+| MoneyGram Ramps and DFNS settings | Sandbox credentials are validated at boot and redacted in logs. Production values are refused. No MoneyGram or DFNS call is made yet |
+| Testnet sandbox stack | `docker-compose.sandbox.yml`, `deploy/`, and `npm run testnet:setup`. See `docs/sandbox-setup.md` |
 | AWS, Contabo, production secrets | Not used |
 
 ## Self-custody
@@ -48,6 +51,8 @@ The API and the checkout demo listen on [http://127.0.0.1:4317](http://127.0.0.1
 `docker compose up` also builds the API container, which runs migrations on boot. The database password in `.env.example` is a local development value, not a production secret.
 
 Without Docker, point `DB_HOST` at any MySQL 8 with the user in `.env.example`.
+
+For a hosted testnet sandbox with MoneyGram and DFNS sandbox settings, follow `docs/sandbox-setup.md`.
 
 The home page can create a checkout. Leaving the destination blank initializes a testnet account with Friendbot and submits a Circle USDC trustline when that issuer is visible. The seed stays in memory only for those setup transactions and is not stored or returned. If the trustline is not confirmed, and `XLM:native` is accepted, the checkout is labeled native XLM instead of USDC. A destination Horizon cannot show as able to receive the asset does not get a payment link, and the customer page withholds the QR in that case.
 

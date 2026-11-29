@@ -1,0 +1,23 @@
+# Example Caddy site for the testnet sandbox. Replace the host name with the
+# domain that will be the Stellar home domain and the MoneyGram webhook host.
+# Caddy obtains and renews the TLS certificate itself.
+#
+#   sudo cp deploy/Caddyfile.example /etc/caddy/Caddyfile
+#   sudo systemctl reload caddy
+
+stellar-sandbox.example.com {
+	encode gzip
+
+	# SEP-1 discovery file. The API sets CORS and content type itself.
+	handle /.well-known/stellar.toml {
+		reverse_proxy 127.0.0.1:4317
+	}
+
+	handle {
+		reverse_proxy 127.0.0.1:4317
+	}
+
+	log {
+		output file /var/log/caddy/beekle-stellar-sandbox.log
+	}
+}

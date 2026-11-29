@@ -11,6 +11,7 @@ import {
   IntentsController,
   MerchantsController,
 } from './api/controllers';
+import { StellarTomlController } from './stellar-toml/stellar-toml.controller';
 import { AdminGuard, MerchantAuthGuard } from './api/guards';
 import { AuditService } from './audit/audit.service';
 import { CLOCK, SystemClock } from './common/clock';
@@ -72,6 +73,7 @@ export class AppConfigModule {}
   ],
   controllers: [
     HealthController,
+    StellarTomlController,
     DemoPageController,
     MerchantsController,
     IntentsController,

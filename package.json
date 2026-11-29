@@ -16,7 +16,8 @@
     "test:e2e": "jest --config ./test/jest-e2e.json --runInBand",
     "db:migrate": "npm run build && node dist/database/migrate.js",
     "openapi:export": "npm run build && node dist/scripts/export-openapi.js",
-    "smoke:testnet": "npm run build && node dist/scripts/smoke-testnet.js"
+    "smoke:testnet": "npm run build && node dist/scripts/smoke-testnet.js",
+    "testnet:setup": "npm run build && node dist/scripts/testnet-setup.js"
   },
   "dependencies": {
     "@nestjs/common": "^11.0.1",
