@@ -11,7 +11,7 @@ settings.
 | --- | --- | --- |
 | `STELLAR_TOML_*` | API | Serves `/.well-known/stellar.toml` (404 while unset) |
 | `MONEYGRAM_*` | API config | Validated at boot. No MoneyGram call is made in this change |
-| `DFNS_*` | API config | Validated at boot. No DFNS call is made in this change |
+| `DFNS_*` | Settlement + config | Validated at boot. When set, used by `/v1/admin/settlement/*` to create wallets and sign USDC transactions |
 | `STELLAR_TESTNET_*_SECRET` | `testnet:setup` and smoke scripts | Signs testnet setup and smoke transactions. The API never signs with them |
 
 Each block is off while all of its variables are unset. Once any variable of
@@ -28,8 +28,8 @@ Guards enforced at boot:
   sandbox webhooks (`GCSESAP5ILVM6CWIEGK2SDOCQU7PHVFYYT7JNKRDAQNVQWKD5YEE5ZJ4`).
 - `MONEYGRAM_WEBHOOK_HOST` must be a bare host name (no scheme, port, path or
   IP address), because MoneyGram signs `{timestamp}.{host}.{body}`.
-- `DFNS_API_URL` must be `https://api.dfns-sandbox.io`; `DFNS_PRIVATE_KEY` must
-  be PEM.
+- `DFNS_API_URL` must be `https://api.dfns-sandbox.io`; `DFNS_ORG_ID` is
+  required; `DFNS_PRIVATE_KEY` must be PEM.
 - MoneyGram, DFNS, testnet seeds and `STELLAR_TOML_SIGNING_SECRET` are refused
   unless `STELLAR_NETWORK=testnet`.
 - Seeds are checksum-validated. `STELLAR_TOML_SIGNING_SECRET` must match
@@ -37,11 +37,20 @@ Guards enforced at boot:
 
 ## 1. Server and domain
 
+**Live Contabo staging (preferred):** `stellar-sandbox.beekle.io` on
+`207.180.197.152` (same VMI as business/gateway/checkout). The API binds
+`127.0.0.1:4320` because `4317` is used by OpenTelemetry. Nginx + Let's Encrypt
+terminate TLS. Bootstrap: `deploy/contabo-bootstrap.sh` after rsync to
+`/opt/beekle-stellar-payments`. Nginx template:
+`deploy/nginx-stellar-sandbox.beekle.io.conf`.
+
+Alternative (generic Linux + Caddy):
+
 1. A Linux host with Docker and Caddy, and a DNS name pointing at it, for
    example `stellar-sandbox.beekle.io`. That name is the Stellar home domain
    and the MoneyGram webhook host.
 2. Copy `deploy/Caddyfile.example` to `/etc/caddy/Caddyfile`, set the host
-   name, and reload Caddy.
+   name, and reload Caddy. Use compose port `4320` if `4317` is already taken.
 
 ## 2. Settings file
 

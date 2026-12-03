@@ -51,13 +51,18 @@ import {
   BackfillDto,
   CreateIntentDto,
   CreateMerchantDto,
+  CreateSettlementAccountDto,
   CursorDto,
   DemoCheckoutDto,
   ExternalRefundDto,
+  SubmitSettlementPaymentDto,
 } from './dto';
 import type { MerchantRequest } from './guards';
 import { AdminGuard, MerchantAuthGuard } from './guards';
 import { presentIntent } from './present';
+import { DailyReconciliationService } from '../settlement/daily-reconciliation.service';
+import { SettlementAccountService } from '../settlement/settlement-account.service';
+import { SettlementPaymentService } from '../settlement/settlement-payment.service';
 
 @ApiTags('health')
 @Controller()
@@ -78,6 +83,9 @@ export class HealthController {
         horizon: this.config.stellar.horizonUrl,
         mainnet_enabled: this.config.stellar.allowMainnet,
         signs_transactions: false,
+        settlement_signer: this.config.integrations.dfns
+          ? 'dfns_sandbox'
+          : 'unconfigured',
       },
     };
   }
@@ -399,6 +407,9 @@ export class AdminController {
     private readonly observer: ObserverService,
     private readonly expiry: ExpiryService,
     private readonly reconciliation: ReconciliationService,
+    private readonly settlementAccounts: SettlementAccountService,
+    private readonly settlementPayments: SettlementPaymentService,
+    private readonly dailyReconciliation: DailyReconciliationService,
     @InjectRepository(ReviewCase)
     private readonly reviews: Repository<ReviewCase>,
   ) {}
@@ -406,6 +417,55 @@ export class AdminController {
   @Post('observer/poll')
   poll() {
     return this.observer.pollOnce();
+  }
+
+  @Get('settlement/accounts')
+  listSettlementAccounts() {
+    return this.settlementAccounts.list().then((accounts) => ({
+      accounts: accounts.map(presentSettlementAccount),
+    }));
+  }
+
+  @Post('settlement/accounts')
+  createSettlementAccount(@Body() body: CreateSettlementAccountDto) {
+    return this.settlementAccounts
+      .create({
+        role: body.role,
+        merchantId: body.merchant_id ?? null,
+        provisionOnChain: body.provision_on_chain,
+      })
+      .then(presentSettlementAccount);
+  }
+
+  @Post('settlement/payments')
+  @ApiHeader({ name: 'Idempotency-Key', required: true })
+  submitSettlementPayment(
+    @Body() body: SubmitSettlementPaymentDto,
+    @Headers('idempotency-key') idempotencyKey: string | undefined,
+  ) {
+    if (!idempotencyKey) {
+      throw new BadRequestException('Idempotency-Key header is required');
+    }
+    return this.settlementPayments
+      .submitUsdc({
+        fromAccountId: body.from_account_id,
+        destination: body.destination,
+        amount: body.amount,
+        memo: body.memo,
+        beekleReference: body.beekle_reference ?? null,
+        idempotencyKey,
+      })
+      .then(presentSettlementTransfer);
+  }
+
+  @Get('settlement/payments/:id')
+  getSettlementPayment(@Param('id') id: string) {
+    return this.settlementPayments.get(id).then(presentSettlementTransfer);
+  }
+
+  @Post('settlement/reconciliation/run')
+  runDailyReconciliation() {
+    return this.dailyReconciliation.runAll();
   }
 
   @Post('observer/cursor')
@@ -462,6 +522,72 @@ function publicMerchant(merchant: Merchant) {
     api_key_prefix: merchant.apiKeyPrefix,
     webhook_configured: Boolean(merchant.webhookUrl),
     settlement_paused: merchant.settlementPaused,
+  };
+}
+
+function presentSettlementAccount(account: {
+  id: string;
+  network: string;
+  role: string;
+  publicKey: string;
+  dfnsWalletId: string;
+  merchantId: string | null;
+  assetCode: string;
+  assetIssuer: string | null;
+  trustlineReady: boolean;
+  friendbotTx: string | null;
+  trustlineTx: string | null;
+  status: string;
+}) {
+  return {
+    id: account.id,
+    network: account.network,
+    role: account.role,
+    public_key: account.publicKey,
+    dfns_wallet_id: account.dfnsWalletId,
+    merchant_id: account.merchantId,
+    asset_code: account.assetCode,
+    asset_issuer: account.assetIssuer,
+    trustline_ready: account.trustlineReady,
+    friendbot_tx: account.friendbotTx,
+    trustline_tx: account.trustlineTx,
+    status: account.status,
+    explorer_url:
+      account.network === 'testnet'
+        ? `https://stellar.expert/explorer/testnet/account/${account.publicKey}`
+        : `https://stellar.expert/explorer/public/account/${account.publicKey}`,
+  };
+}
+
+function presentSettlementTransfer(transfer: {
+  id: string;
+  fromAccountId: string;
+  fromPublicKey: string;
+  toPublicKey: string;
+  amount: string;
+  assetCode: string;
+  assetIssuer: string | null;
+  memo: string;
+  beekleReference: string | null;
+  status: string;
+  attemptCount: number;
+  transactionHash: string | null;
+  lastError: string | null;
+}) {
+  return {
+    id: transfer.id,
+    from_account_id: transfer.fromAccountId,
+    from_public_key: transfer.fromPublicKey,
+    to_public_key: transfer.toPublicKey,
+    amount: formatStellarAmount(String(transfer.amount)),
+    asset_code: transfer.assetCode,
+    asset_issuer: transfer.assetIssuer,
+    memo: transfer.memo,
+    beekle_reference: transfer.beekleReference,
+    status: transfer.status,
+    attempt_count: transfer.attemptCount,
+    transaction_hash: transfer.transactionHash,
+    last_error: transfer.lastError,
   };
 }
 

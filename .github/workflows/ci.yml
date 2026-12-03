@@ -55,4 +55,11 @@ jobs:
       - run: npm run lint
       - run: npm run build
       - run: npm test
+      - run: npm run test:settlement
       - run: npm run test:e2e
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: settlement-suite-evidence
+          path: evidence/settlement-suite-*.json
+          if-no-files-found: ignore

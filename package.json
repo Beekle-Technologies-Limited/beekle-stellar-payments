@@ -1,7 +1,7 @@
 {
   "name": "beekle-stellar-payments",
   "version": "0.1.0",
-  "description": "Watch-only Stellar checkout for merchant self-custody. Testnet by default. The checked demo payment was native XLM, not USDC. Not a production deployment.",
+  "description": "Stellar checkout (watch-only self-custody) plus DFNS-signed testnet settlement accounts, USDC send/receive, and daily reconciliation. Not a production deployment.",
   "author": "Buchi Onwuasoanya (Beekle Technologies Limited)",
   "private": true,
   "license": "UNLICENSED",
@@ -18,9 +18,12 @@
     "openapi:export": "npm run build && node dist/scripts/export-openapi.js",
     "smoke:testnet": "npm run build && node dist/scripts/smoke-testnet.js",
     "smoke:testnet:usdc": "npm run build && node dist/scripts/smoke-testnet-usdc.js",
+    "test:settlement": "npm run build && node dist/scripts/settlement-testnet-suite.js",
     "testnet:setup": "npm run build && node dist/scripts/testnet-setup.js"
   },
   "dependencies": {
+    "@dfns/sdk": "^0.8.38",
+    "@dfns/sdk-keysigner": "^0.8.38",
     "@nestjs/common": "^11.0.1",
     "@nestjs/core": "^11.0.1",
     "@nestjs/platform-express": "^11.0.1",

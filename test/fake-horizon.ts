@@ -1,4 +1,5 @@
 import {
+  AccountAssetBalance,
   AccountAssetReadiness,
   HorizonClient,
   HorizonRoot,
@@ -12,13 +13,26 @@ export class FakeHorizon implements HorizonClient {
   private readonly transactions = new Map<string, NormalizedTransaction>();
   private readonly operationOverrides = new Map<string, NormalizedPayment>();
   private readonly readiness = new Map<string, AccountAssetReadiness>();
+  private readonly balances = new Map<string, AccountAssetBalance>();
 
   reset(): void {
     this.payments.clear();
     this.transactions.clear();
     this.operationOverrides.clear();
     this.readiness.clear();
+    this.balances.clear();
     this.passphrase = 'Test SDF Network ; September 2015';
+  }
+
+  setAssetBalance(
+    accountId: string,
+    balance: Partial<AccountAssetBalance> & { balance: string },
+  ): void {
+    this.balances.set(accountId, {
+      exists: true,
+      trustline: true,
+      ...balance,
+    });
   }
 
   markReady(
@@ -101,5 +115,23 @@ export class FakeHorizon implements HorizonClient {
         authorized: false,
       },
     );
+  }
+
+  getAccountAssetBalance(accountId: string): Promise<AccountAssetBalance> {
+    const known = this.balances.get(accountId);
+    if (known) return Promise.resolve(known);
+    const ready = this.readiness.get(accountId);
+    if (ready?.exists) {
+      return Promise.resolve({
+        exists: true,
+        balance: ready.nativeBalance ?? '0.0000000',
+        trustline: ready.trustline,
+      });
+    }
+    return Promise.resolve({
+      exists: false,
+      balance: null,
+      trustline: false,
+    });
   }
 }

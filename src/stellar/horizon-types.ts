@@ -38,6 +38,12 @@ export type AccountAssetReadiness = {
   authorized: boolean;
 };
 
+export type AccountAssetBalance = {
+  exists: boolean;
+  balance: string | null;
+  trustline: boolean;
+};
+
 export interface HorizonClient {
   getRoot(): Promise<HorizonRoot>;
   latestPaymentCursor(accountId: string): Promise<string | null>;
@@ -52,6 +58,10 @@ export interface HorizonClient {
     accountId: string,
     asset: { code: string; issuer: string | null },
   ): Promise<AccountAssetReadiness>;
+  getAccountAssetBalance(
+    accountId: string,
+    asset: { code: string; issuer: string | null },
+  ): Promise<AccountAssetBalance>;
 }
 
 const RECEIVED_PAYMENT_TYPES = new Set([

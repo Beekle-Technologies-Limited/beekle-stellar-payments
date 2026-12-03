@@ -46,6 +46,7 @@ export type MoneyGramConfig = {
 
 export type DfnsConfig = {
   apiUrl: string;
+  orgId: string;
   serviceAccountToken: RedactedSecret;
   credentialId: string;
   privateKey: RedactedSecret;
@@ -86,6 +87,7 @@ const MONEYGRAM_KEYS = [
 
 const DFNS_KEYS = [
   'DFNS_API_URL',
+  'DFNS_ORG_ID',
   'DFNS_SERVICE_ACCOUNT_TOKEN',
   'DFNS_CRED_ID',
   'DFNS_PRIVATE_KEY',
@@ -244,6 +246,12 @@ function loadDfns(
       'DFNS sandbox is only used with STELLAR_NETWORK=testnet',
     );
   }
+  const orgId = need(env, 'DFNS_ORG_ID', 'DFNS_*');
+  if (!/^or-[a-z0-9-]+$/i.test(orgId)) {
+    throw new ConfigError(
+      'DFNS_ORG_ID must look like a DFNS organisation id (or-...)',
+    );
+  }
   const token = need(env, 'DFNS_SERVICE_ACCOUNT_TOKEN', 'DFNS_*');
   const credentialId = need(env, 'DFNS_CRED_ID', 'DFNS_*');
   const privateKey = need(env, 'DFNS_PRIVATE_KEY', 'DFNS_*').replace(
@@ -258,6 +266,7 @@ function loadDfns(
   }
   return {
     apiUrl,
+    orgId,
     serviceAccountToken: new RedactedSecret(token),
     credentialId,
     privateKey: new RedactedSecret(privateKey),

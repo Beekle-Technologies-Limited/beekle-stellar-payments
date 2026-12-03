@@ -24,9 +24,11 @@ SDK: `@stellar/stellar-sdk` 17.4.0. Classic payments use Horizon, not Soroban.
 | Reconciliation and `settlement_paused` | Implemented against the same database. No payout worker exists to honor the flag |
 | Opt-in testnet smoke (`npm run smoke:testnet`) | External. Not part of `npm test`. The recorded observation was a Friendbot **testnet XLM** payment. It was not a USDC transfer and not a mainnet payment. A `changeTrust` to Circle's testnet USDC issuer is a separate setup step. This source export does not store that transaction hash |
 | Bridge adapter | Not implemented and not connected. Shared JSON is documented in `docs/provider-interface.md` and was not tested against Bridge |
-| Custodial signer / KMS | Not implemented. See `docs/custody.md` |
+| Custodial settlement (DFNS) | Implemented for testnet (Tranche 1). Admin APIs create treasury/business accounts, submit USDC via DFNS, and run daily Horizon vs ledger reconciliation. Seeds are never stored. See `docs/tranche-1.md` and `docs/custody.md` |
 | `/.well-known/stellar.toml` | Implemented. Served from config when `STELLAR_TOML_SIGNING_KEY` is set, with CORS for wallets. 404 otherwise |
-| MoneyGram Ramps and DFNS settings | Sandbox credentials are validated at boot and redacted in logs. Production values are refused. No MoneyGram or DFNS call is made yet |
+| MoneyGram Ramps settings | Sandbox credentials are validated at boot and redacted in logs. Production values are refused. No MoneyGram call is made yet |
+| DFNS sandbox settings | Validated at boot; used by settlement admin routes when configured. Production DFNS URLs are refused |
+| Settlement suite (`npm run test:settlement`) | Fake DFNS send + idempotent retry evidence under `evidence/settlement-suite-*.json` |
 | Opt-in USDC testnet smoke (`npm run smoke:testnet:usdc`) | Implemented, not yet run. Pays Circle testnet USDC to a fresh receiver with the intent memo and writes `evidence/usdc-testnet-*.json`. Needs a funded payer secret. See `docs/sandbox-setup.md` |
 | Testnet sandbox stack | `docker-compose.sandbox.yml`, `deploy/`, and `npm run testnet:setup`. See `docs/sandbox-setup.md` |
 | AWS, Contabo, production secrets | Not used |

@@ -128,6 +128,7 @@ describe('loadIntegrationsConfig', () => {
 
   describe('DFNS', () => {
     const dfnsEnv = (overrides: Record<string, string> = {}) => ({
+      DFNS_ORG_ID: 'or-test-sandbox-org',
       DFNS_SERVICE_ACCOUNT_TOKEN: 'token-value',
       DFNS_CRED_ID: 'cr-example',
       DFNS_PRIVATE_KEY: FAKE_PEM,
@@ -137,6 +138,7 @@ describe('loadIntegrationsConfig', () => {
     it('loads the sandbox API with redacted credentials', () => {
       const config = loadIntegrationsConfig(dfnsEnv(), 'testnet');
       expect(config.dfns?.apiUrl).toBe(DFNS_SANDBOX_API_URL);
+      expect(config.dfns?.orgId).toBe('or-test-sandbox-org');
       expect(config.dfns?.privateKey.reveal()).toContain('\n');
       expect(JSON.stringify(config)).not.toContain('token-value');
     });

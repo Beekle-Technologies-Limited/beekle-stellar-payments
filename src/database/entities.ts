@@ -469,6 +469,183 @@ export class DemoReceiver {
   createdAt!: Date;
 }
 
+/** Beekle-controlled Stellar account signed through DFNS (no seed stored). */
+@Entity({ name: 'settlement_accounts' })
+export class SettlementAccount {
+  @PrimaryColumn({ type: 'char', length: 36 })
+  id!: string;
+
+  @Column({ type: 'varchar', length: 16 })
+  network!: string;
+
+  /** treasury_hot | treasury_cold | business */
+  @Column({ type: 'varchar', length: 24 })
+  role!: string;
+
+  @Column({ name: 'public_key', type: 'char', length: 56 })
+  publicKey!: string;
+
+  @Column({ name: 'dfns_wallet_id', type: 'varchar', length: 64 })
+  dfnsWalletId!: string;
+
+  @Column({ name: 'merchant_id', type: 'char', length: 36, nullable: true })
+  merchantId!: string | null;
+
+  @Column({ name: 'asset_code', type: 'varchar', length: 12 })
+  assetCode!: string;
+
+  @Column({ name: 'asset_issuer', type: 'char', length: 56, nullable: true })
+  assetIssuer!: string | null;
+
+  @Column({ name: 'trustline_ready', type: 'boolean', default: false })
+  trustlineReady!: boolean;
+
+  @Column({ name: 'friendbot_tx', type: 'char', length: 64, nullable: true })
+  friendbotTx!: string | null;
+
+  @Column({ name: 'trustline_tx', type: 'char', length: 64, nullable: true })
+  trustlineTx!: string | null;
+
+  @Column({ type: 'varchar', length: 24, default: 'active' })
+  status!: string;
+
+  @CreateDateColumn({ name: 'created_at', type: 'datetime', precision: 3 })
+  createdAt!: Date;
+
+  @UpdateDateColumn({ name: 'updated_at', type: 'datetime', precision: 3 })
+  updatedAt!: Date;
+}
+
+/** Outbound USDC payment from a Beekle settlement account via DFNS. */
+@Entity({ name: 'settlement_transfers' })
+export class SettlementTransfer {
+  @PrimaryColumn({ type: 'char', length: 36 })
+  id!: string;
+
+  @Column({ name: 'idempotency_key', type: 'varchar', length: 128 })
+  idempotencyKey!: string;
+
+  @Column({ name: 'from_account_id', type: 'char', length: 36 })
+  fromAccountId!: string;
+
+  @Column({ name: 'from_public_key', type: 'char', length: 56 })
+  fromPublicKey!: string;
+
+  @Column({ name: 'to_public_key', type: 'char', length: 56 })
+  toPublicKey!: string;
+
+  @Column({ type: 'decimal', precision: 20, scale: 7 })
+  amount!: string;
+
+  @Column({ name: 'asset_code', type: 'varchar', length: 12 })
+  assetCode!: string;
+
+  @Column({ name: 'asset_issuer', type: 'char', length: 56, nullable: true })
+  assetIssuer!: string | null;
+
+  @Column({ type: 'varchar', length: 28, collation: 'utf8mb4_bin' })
+  memo!: string;
+
+  @Column({ name: 'memo_type', type: 'varchar', length: 16 })
+  memoType!: string;
+
+  @Column({
+    name: 'beekle_reference',
+    type: 'varchar',
+    length: 128,
+    nullable: true,
+  })
+  beekleReference!: string | null;
+
+  @Column({ type: 'varchar', length: 32 })
+  status!: string;
+
+  @Column({ name: 'attempt_count', type: 'int', default: 0 })
+  attemptCount!: number;
+
+  @Column({
+    name: 'dfns_transfer_id',
+    type: 'varchar',
+    length: 64,
+    nullable: true,
+  })
+  dfnsTransferId!: string | null;
+
+  @Column({
+    name: 'transaction_hash',
+    type: 'char',
+    length: 64,
+    nullable: true,
+  })
+  transactionHash!: string | null;
+
+  @Column({ name: 'last_error', type: 'varchar', length: 500, nullable: true })
+  lastError!: string | null;
+
+  @Column({ name: 'merchant_id', type: 'char', length: 36, nullable: true })
+  merchantId!: string | null;
+
+  @CreateDateColumn({ name: 'created_at', type: 'datetime', precision: 3 })
+  createdAt!: Date;
+
+  @UpdateDateColumn({ name: 'updated_at', type: 'datetime', precision: 3 })
+  updatedAt!: Date;
+}
+
+@Entity({ name: 'reconciliation_runs' })
+export class ReconciliationRun {
+  @PrimaryColumn({ type: 'char', length: 36 })
+  id!: string;
+
+  @Column({ type: 'varchar', length: 16 })
+  network!: string;
+
+  @Column({ name: 'account_id', type: 'char', length: 56 })
+  accountId!: string;
+
+  @Column({
+    name: 'on_chain_balance',
+    type: 'decimal',
+    precision: 20,
+    scale: 7,
+  })
+  onChainBalance!: string;
+
+  @Column({
+    name: 'internal_available',
+    type: 'decimal',
+    precision: 20,
+    scale: 7,
+  })
+  internalAvailable!: string;
+
+  @Column({
+    name: 'internal_pending',
+    type: 'decimal',
+    precision: 20,
+    scale: 7,
+  })
+  internalPending!: string;
+
+  @Column({ name: 'internal_total', type: 'decimal', precision: 20, scale: 7 })
+  internalTotal!: string;
+
+  @Column({ name: 'difference', type: 'decimal', precision: 20, scale: 7 })
+  difference!: string;
+
+  @Column({ type: 'varchar', length: 24 })
+  status!: string;
+
+  @Column({ name: 'finding_count', type: 'int', default: 0 })
+  findingCount!: number;
+
+  @Column({ type: 'json', nullable: true })
+  report!: unknown;
+
+  @CreateDateColumn({ name: 'created_at', type: 'datetime', precision: 3 })
+  createdAt!: Date;
+}
+
 export const ENTITIES = [
   Merchant,
   PaymentIntent,
@@ -482,4 +659,7 @@ export const ENTITIES = [
   AuditEvent,
   ReconciliationFinding,
   DemoReceiver,
+  SettlementAccount,
+  SettlementTransfer,
+  ReconciliationRun,
 ];

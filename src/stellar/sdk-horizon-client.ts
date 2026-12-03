@@ -2,6 +2,7 @@ import { Inject, Injectable } from '@nestjs/common';
 import type { AppConfig } from '../config/app-config';
 import { APP_CONFIG } from '../config/app-config-token';
 import {
+  AccountAssetBalance,
   AccountAssetReadiness,
   HorizonClient,
   HorizonRoot,
@@ -134,6 +135,44 @@ export class SdkHorizonClient implements HorizonClient {
       .operation(operationId)
       .call();
     return mapHorizonOperation(operation);
+  }
+
+  async getAccountAssetBalance(
+    accountId: string,
+    asset: { code: string; issuer: string | null },
+  ): Promise<AccountAssetBalance> {
+    const readiness = await this.getAccountReadiness(accountId, asset);
+    if (!readiness.exists) {
+      return { exists: false, balance: null, trustline: false };
+    }
+    if (asset.issuer === null) {
+      return {
+        exists: true,
+        balance: readiness.nativeBalance,
+        trustline: false,
+      };
+    }
+    const { NotFoundError } = await this.sdk();
+    try {
+      const account = await (await this.horizon()).loadAccount(accountId);
+      const line = account.balances.find(
+        (candidate) =>
+          'asset_code' in candidate &&
+          candidate.asset_code === asset.code &&
+          'asset_issuer' in candidate &&
+          candidate.asset_issuer === asset.issuer,
+      );
+      return {
+        exists: true,
+        balance: line && 'balance' in line ? String(line.balance) : null,
+        trustline: Boolean(line),
+      };
+    } catch (error) {
+      if (error instanceof NotFoundError) {
+        return { exists: false, balance: null, trustline: false };
+      }
+      throw error;
+    }
   }
 }
 

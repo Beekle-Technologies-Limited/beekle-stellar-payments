@@ -9,6 +9,7 @@ import {
   ObserverCursor,
   PaymentIntent,
   ReviewCase,
+  SettlementAccount,
   StellarObservation,
 } from '../database/entities';
 import { LedgerService } from '../ledger/ledger.service';
@@ -17,6 +18,7 @@ import {
   NormalizedTransaction,
 } from '../stellar/horizon-types';
 import type { NormalizedEventType } from '../providers/normalized-event';
+import { SYSTEM_TREASURY_MERCHANT_ID } from '../settlement/settlement-payment.service';
 import { WebhookService } from '../webhooks/webhook.service';
 import { classifyPayment } from './classify-payment';
 import { planLedger } from './plan-ledger';
@@ -57,12 +59,17 @@ export class PaymentProcessor {
         }
         return { disposition: 'duplicate' };
       }
-      const merchant = await manager.findOne(Merchant, {
-        where: { stellarDestination: input.watchedAccountId },
-      });
-      if (!merchant) {
-        throw new Error(`no merchant watches ${input.watchedAccountId}`);
+      const resolved = await resolveWatchTarget(
+        manager,
+        input.watchedAccountId,
+      );
+      if (!resolved) {
+        throw new Error(
+          `no merchant or settlement account watches ${input.watchedAccountId}`,
+        );
       }
+      const merchant = resolved.merchant;
+      const ledgerMerchantId = resolved.ledgerMerchantId;
       const intent = await this.lockIntent(manager, input);
       const classification = classifyPayment({
         watchedAccountId: input.watchedAccountId,
@@ -119,7 +126,7 @@ export class PaymentProcessor {
           ? new Date(0)
           : closedAt,
         intentId: intent?.id ?? null,
-        merchantId: merchant.id,
+        merchantId: ledgerMerchantId,
         disposition: classification.kind,
         rawJson: {
           listed_operation_id: input.listed.operationId,
@@ -135,7 +142,7 @@ export class PaymentProcessor {
       const assetIssuer = input.operation.assetIssuer;
       if (plan.journals.length && assetCode) {
         await this.ledger.postJournals(manager, {
-          merchantId: merchant.id,
+          merchantId: ledgerMerchantId,
           network,
           assetCode,
           assetIssuer,
@@ -175,7 +182,7 @@ export class PaymentProcessor {
             },
           });
         }
-        if (intent.status === 'CREDITED' && !merchant.webhookUrl) {
+        if (intent.status === 'CREDITED' && !merchant?.webhookUrl) {
           intent.status = 'COMPLETED';
           await manager.save(intent);
           await this.audit.record(manager, {
@@ -193,14 +200,14 @@ export class PaymentProcessor {
       if (plan.reviewReason) {
         await manager.insert(ReviewCase, {
           id: randomUUID(),
-          merchantId: merchant.id,
+          merchantId: ledgerMerchantId,
           intentId: intent?.id ?? null,
           observationId: String(saved.id),
           reason: plan.reviewReason,
           status: 'OPEN',
         });
       }
-      if (plan.eventType) {
+      if (plan.eventType && merchant) {
         await this.webhooks.enqueue(manager, {
           merchant,
           intent,
@@ -254,6 +261,41 @@ function safeAmount(amount: string): string | null {
   } catch {
     return null;
   }
+}
+
+async function resolveWatchTarget(
+  manager: EntityManager,
+  watchedAccountId: string,
+): Promise<{
+  merchant: Merchant | null;
+  ledgerMerchantId: string;
+  settlement: SettlementAccount | null;
+} | null> {
+  const merchant = await manager.findOne(Merchant, {
+    where: { stellarDestination: watchedAccountId },
+  });
+  if (merchant) {
+    return { merchant, ledgerMerchantId: merchant.id, settlement: null };
+  }
+  const settlement = await manager.findOne(SettlementAccount, {
+    where: { publicKey: watchedAccountId },
+  });
+  if (!settlement) return null;
+  if (settlement.merchantId) {
+    const linked = await manager.findOne(Merchant, {
+      where: { id: settlement.merchantId },
+    });
+    return {
+      merchant: linked,
+      ledgerMerchantId: settlement.merchantId,
+      settlement,
+    };
+  }
+  return {
+    merchant: null,
+    ledgerMerchantId: SYSTEM_TREASURY_MERCHANT_ID,
+    settlement,
+  };
 }
 
 async function advanceCursor(

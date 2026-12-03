@@ -33,11 +33,12 @@ services:
     environment:
       DB_HOST: mysql
       DB_PORT: "3306"
-      PORT: "4317"
+      # 4317 is often taken by OpenTelemetry on shared Contabo hosts.
+      PORT: "4320"
       STELLAR_NETWORK: testnet
       STELLAR_ALLOW_MAINNET: "false"
     ports:
-      - "127.0.0.1:4317:4317"
+      - "127.0.0.1:4320:4320"
     depends_on:
       mysql:
         condition: service_healthy

@@ -32,6 +32,12 @@ import { ExpiryService } from './observer/expiry.service';
 import { ObserverService } from './observer/observer.service';
 import { ReconciliationService } from './observer/reconciliation.service';
 import { PaymentProcessor } from './payments/payment-processor.service';
+import { DailyReconciliationService } from './settlement/daily-reconciliation.service';
+import { DFNS_CLIENT } from './settlement/dfns-client';
+import { FakeDfnsClient } from './settlement/fake-dfns-client';
+import { HttpDfnsClient } from './settlement/http-dfns-client';
+import { SettlementAccountService } from './settlement/settlement-account.service';
+import { SettlementPaymentService } from './settlement/settlement-payment.service';
 import { HORIZON_CLIENT } from './stellar/horizon-client';
 import { SdkHorizonClient } from './stellar/sdk-horizon-client';
 import { WebhookService } from './webhooks/webhook.service';
@@ -96,6 +102,24 @@ export class AppConfigModule {}
     ExpiryService,
     ReconciliationService,
     AdminService,
+    SettlementAccountService,
+    SettlementPaymentService,
+    DailyReconciliationService,
+    HttpDfnsClient,
+    FakeDfnsClient,
+    {
+      provide: DFNS_CLIENT,
+      inject: [APP_CONFIG, HttpDfnsClient, FakeDfnsClient],
+      useFactory: (
+        config: AppConfig,
+        http: HttpDfnsClient,
+        fake: FakeDfnsClient,
+      ) => {
+        if (config.integrations.dfns) return http;
+        if (process.env.SETTLEMENT_DFNS_MODE === 'fake') return fake;
+        return http;
+      },
+    },
     MerchantAuthGuard,
     AdminGuard,
   ],
