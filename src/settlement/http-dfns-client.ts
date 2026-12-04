@@ -12,8 +12,9 @@ import type {
 } from './dfns-client';
 
 /**
- * Live DFNS sandbox client. Requires integrations.dfns. Never logs tokens or
- * the credential private key. Production DFNS URLs are refused at config load.
+ * Live DFNS client (sandbox or Europe prod API). Requires integrations.dfns.
+ * Never logs tokens or the credential private key. Only sandbox and
+ * api.dfns.io are accepted at config load; wallets stay on StellarTestnet.
  */
 @Injectable()
 export class HttpDfnsClient implements DfnsClient {
@@ -46,14 +47,15 @@ export class HttpDfnsClient implements DfnsClient {
   }
 
   async createWallet(input: CreateWalletInput): Promise<DfnsWallet> {
+    // Omit tags: Wallets:Tags:Add is a separate DFNS permission and is not
+    // required for settlement. Name + network are enough for Beekle inventory.
     const created = await this.api().wallets.createWallet({
       body: {
         network: input.network,
         name: input.name,
-        tags: input.tags,
       },
     });
-    return mapWallet(created);
+    return mapWallet({ ...created, tags: input.tags });
   }
 
   async getWallet(walletId: string): Promise<DfnsWallet> {

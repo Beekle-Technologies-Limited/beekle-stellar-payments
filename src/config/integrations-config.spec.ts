@@ -143,13 +143,21 @@ describe('loadIntegrationsConfig', () => {
       expect(JSON.stringify(config)).not.toContain('token-value');
     });
 
-    it('refuses a non-sandbox API URL', () => {
+    it('loads the Europe production API for testnet wallets', () => {
+      const config = loadIntegrationsConfig(
+        dfnsEnv({ DFNS_API_URL: 'https://api.dfns.io' }),
+        'testnet',
+      );
+      expect(config.dfns?.apiUrl).toBe('https://api.dfns.io');
+    });
+
+    it('refuses an unknown DFNS API URL', () => {
       expect(() =>
         loadIntegrationsConfig(
-          dfnsEnv({ DFNS_API_URL: 'https://api.dfns.io' }),
+          dfnsEnv({ DFNS_API_URL: 'https://api.uae.dfns.io' }),
           'testnet',
         ),
-      ).toThrow(/Production DFNS/);
+      ).toThrow(/DFNS_API_URL must be one of/);
     });
 
     it('refuses a private key that is not PEM', () => {

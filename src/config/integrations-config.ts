@@ -32,6 +32,12 @@ export const MONEYGRAM_SANDBOX = {
 } as const;
 
 export const DFNS_SANDBOX_API_URL = 'https://api.dfns-sandbox.io';
+/** Europe production DFNS API. Allowed with STELLAR_NETWORK=testnet for StellarTestnet wallets. */
+export const DFNS_PROD_API_URL = 'https://api.dfns.io';
+export const DFNS_ALLOWED_API_URLS = [
+  DFNS_SANDBOX_API_URL,
+  DFNS_PROD_API_URL,
+] as const;
 
 export type MoneyGramConfig = {
   environment: 'sandbox';
@@ -236,14 +242,14 @@ function loadDfns(
     /\/+$/,
     '',
   );
-  if (apiUrl !== DFNS_SANDBOX_API_URL) {
+  if (!(DFNS_ALLOWED_API_URLS as readonly string[]).includes(apiUrl)) {
     throw new ConfigError(
-      `DFNS_API_URL must be ${DFNS_SANDBOX_API_URL}. Production DFNS is not accepted by this build.`,
+      `DFNS_API_URL must be one of ${DFNS_ALLOWED_API_URLS.join(', ')}`,
     );
   }
   if (network !== 'testnet') {
     throw new ConfigError(
-      'DFNS sandbox is only used with STELLAR_NETWORK=testnet',
+      'DFNS settlement is only used with STELLAR_NETWORK=testnet in this build',
     );
   }
   const orgId = need(env, 'DFNS_ORG_ID', 'DFNS_*');

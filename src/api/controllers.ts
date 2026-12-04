@@ -84,7 +84,9 @@ export class HealthController {
         mainnet_enabled: this.config.stellar.allowMainnet,
         signs_transactions: false,
         settlement_signer: this.config.integrations.dfns
-          ? 'dfns_sandbox'
+          ? this.config.integrations.dfns.apiUrl.includes('sandbox')
+            ? 'dfns_sandbox'
+            : 'dfns_live'
           : 'unconfigured',
       },
     };
